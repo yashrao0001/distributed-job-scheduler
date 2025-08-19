@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Distributed Job Scheduler – Dashboard</title>
+    <style>
+      :root {
+        --bg: #0f172a; /* slate-900 */
+        --card: #111827; /* gray-900 */
+        --muted: #94a3b8; /* slate-400 */
+        --text: #e5e7eb; /* gray-200 */
+        --accent: #22c55e; /* green-500 */
+        --accent-2: #6366f1; /* indigo-500 */
+        --danger: #ef4444; /* red-500 */
+        --warn: #f59e0b; /* amber-500 */
+        --border: #1f2937; /* gray-800 */
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu,
+          Cantarell, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji",
+          "Segoe UI Emoji";
+        background: linear-gradient(180deg, #0b1022 0%, #0f172a 100%);
+        color: var(--text);
+      }
+      .container {
+        max-width: 1100px;
+        margin: 24px auto;
+        padding: 0 16px;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      @media (min-width: 980px) {
+        .row {
+          grid-template-columns: 1.4fr 1fr;
+        }
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      h1 {
+        font-size: 22px;
+        margin: 0;
+        letter-spacing: 0.3px;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .controls {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      input,
+      select,
+      textarea {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: #0b1222;
+        color: var(--text);
+      }
+      label {
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 6px;
+        display: block;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+      .btn {
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: #0b1222;
+        color: var(--text);
+        cursor: pointer;
+      }
+      .btn:hover {
+        filter: brightness(1.15);
+      }
+      .btn-primary {
+        background: var(--accent-2);
+        border-color: #4f46e5;
+      }
+      .btn-success {
+        background: var(--accent);
+        border-color: #16a34a;
+      }
+      .btn-danger {
+        background: var(--danger);
+        border-color: #b91c1c;
+      }
+      .btn-warn {
+        background: var(--warn);
+        border-color: #d97706;
+        color: #0b1022;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 8px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 12px;
+      }
+      code.inline {
+        background: #0b1222;
+        padding: 2px 6px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+      }
+      .badge {
+        font-size: 11px;
+        padding: 4px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+      }
+      .badge.ok {
+        background: rgba(34, 197, 94, 0.12);
+        color: #a7f3d0;
+        border-color: rgba(34, 197, 94, 0.35);
+      }
+      .badge.fail {
+        background: rgba(239, 68, 68, 0.12);
+        color: #fecaca;
+        border-color: rgba(239, 68, 68, 0.35);
+      }
+      .badge.wait {
+        background: rgba(245, 158, 11, 0.12);
+        color: #fde68a;
+        border-color: rgba(245, 158, 11, 0.35);
+      }
+      .stack {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          "Liberation Mono", "Courier New", monospace;
+      }
+      .right {
+        text-align: right;
+      }
+      .toast {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        background: #111827;
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 12px 14px;
+        border-radius: 10px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        display: none;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .footer {
+        margin-top: 18px;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      a.link {
+        color: #93c5fd;
+        text-decoration: none;
+      }
+      a.link:hover {
+        text-decoration: underline;
+      }
+      .small {
+        font-size: 12px;
+      }
+      .logs {
+        width: 100%;
+        min-height: 140px;
+        max-height: 240px;
+        overflow: auto;
+        background: #0b1222;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 8px;
+      }
+      .hr {
+        border: 0;
+        height: 1px;
+        background: var(--border);
+        margin: 10px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <div>
+          <h1>Distributed Job Scheduler</h1>
+        </div>
+        <div class="controls">
+          <input
+            id="baseUrl"
+            placeholder="API Base URL"
+            value="http://localhost:4000"
+          />
+          <button class="btn btn-primary" onclick="refreshAll()">
+            Refresh All
+          </button>
+        </div>
+      </div>
+
+      <div class="row">
+        <!-- LEFT: Jobs table -->
+        <div class="card">
+          <div class="header">
+            <div class="stack">
+              <strong>Jobs</strong>
+              <span class="muted small">(list & actions)</span>
+            </div>
+            <div class="controls">
+              <button class="btn" onclick="fetchJobs()">Refresh</button>
+            </div>
+          </div>
+          <div style="overflow: auto">
+            <table id="jobsTable">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Status</th>
+                  <th>Schedule</th>
+                  <th>Priority</th>
+                  <th>Last Run</th>
+                  <th class="right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="7" class="muted">No jobs yet. Create one →</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- RIGHT: Create / Details -->
+        <div class="card">
+          <div class="header">
+            <div class="stack">
+              <strong>Create Job</strong>
+              <span class="muted small">(hello, apiCall, unstable)</span>
+            </div>
+          </div>
+          <div class="grid">
+            <div>
+              <label>Name</label>
+              <input id="name" placeholder="hello-minutely" />
+            </div>
+            <div>
+              <label>Schedule (cron)</label>
+              <input id="schedule" placeholder="*/1 * * * *" />
+            </div>
+            <div>
+              <label>Command</label>
+              <select id="command">
+                <option value="hello">hello</option>
+                <option value="apiCall">apiCall</option>
+                <option value="unstable">unstable</option>
+              </select>
+            </div>
+            <div>
+              <label>Priority</label>
+              <select id="priority">
+                <option>High</option>
+                <option selected>Medium</option>
+                <option>Low</option>
+              </select>
+            </div>
+            <div>
+              <label>Retry Max</label>
+              <input id="retryMax" type="number" min="0" value="2" />
+            </div>
+            <div>
+              <label>Retry Delay (ms)</label>
+              <input id="retryDelay" type="number" min="0" value="1500" />
+            </div>
+          </div>
+          <label style="margin-top: 8px"
+            >Payload JSON (for hello/apiCall)</label
+          >
+          <textarea
+            id="payload"
+            rows="4"
+            class="mono"
+            placeholder='{"name":"Yash"} or {"url":"https://example.com"}'
+          ></textarea>
+
+          <label style="margin-top: 8px"
+            >Dependencies (comma-separated job IDs)</label
+          >
+          <input id="deps" class="mono" placeholder="id-1,id-2" />
+
+          <div class="footer">
+            <button class="btn btn-success" onclick="createJob()">
+              Create Job
+            </button>
+            <span class="muted small"
+              >Tip: <code class="inline">*/1 * * * *</code> = every minute</span
+            >
+          </div>
+          <hr class="hr" />
+          <div class="header">
+            <div class="stack">
+              <strong>Workers</strong>
+              <span class="muted small">(simulated cluster)</span>
+            </div>
+            <div class="controls">
+              <button class="btn" onclick="fetchWorkers()">Refresh</button>
+            </div>
+          </div>
+          <div id="workers" class="muted small">…</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 16px">
+        <div class="header">
+          <div class="stack">
+            <strong>Job Details</strong>
+            <span class="muted small">(select a job → View)</span>
+          </div>
+          <div class="controls">
+            <button class="btn" onclick="clearDetails()">Clear</button>
+          </div>
+        </div>
+        <div id="details" class="muted small">No job selected.</div>
+        <div style="margin-top: 10px">
+          <div class="muted small">Logs</div>
+          <pre id="logs" class="logs mono">…</pre>
+        </div>
+      </div>
+
+      <div id="toast" class="toast"></div>
+    </div>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const api = () => ($("baseUrl").value || "").replace(/\/$/, "");
+
+      function showToast(msg) {
+        const t = $("toast");
+        t.textContent = msg;
+        t.style.display = "block";
+        setTimeout(() => {
+          t.style.display = "none";
+        }, 2200);
+      }
+
+      function statusBadge(s) {
+        const cls =
+          s === "completed"
+            ? "ok"
+            : s === "failed"
+            ? "fail"
+            : s.includes("wait") || s === "retrying"
+            ? "wait"
+            : "";
+        return `<span class="badge ${cls}">${s}</span>`;
+      }
+
+      async function fetchJSON(path, opts = {}) {
+        const res = await fetch(api() + path, {
+          headers: { "Content-Type": "application/json" },
+          ...opts,
+        });
+        if (!res.ok) {
+          const text = await res.text().catch(() => "");
+          throw new Error(`HTTP ${res.status} ${res.statusText} ${text}`);
+        }
+        return res.json().catch(() => ({}));
+      }
+
+      async function fetchJobs() {
+        try {
+          const data = await fetchJSON("/jobs");
+          const tbody = document.querySelector("#jobsTable tbody");
+          if (!Array.isArray(data) || data.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="muted">No jobs yet.</td></tr>`;
+            return;
+          }
+          tbody.innerHTML = data
+            .map(
+              (j) => `
+          <tr>
+            <td class="mono" title="${j.id}">${j.id.slice(0, 8)}…</td>
+            <td>${j.name}</td>
+            <td>${statusBadge(j.status)}</td>
+            <td class="mono">${j.schedule}</td>
+            <td>${j.priority}</td>
+            <td class="mono">${
+              j.lastRunAt ? new Date(j.lastRunAt).toLocaleString() : "-"
+            }</td>
+            <td class="right stack">
+              <button class="btn btn-warn" onclick="runJob('${
+                j.id
+              }')">Run</button>
+              <button class="btn" onclick="viewJob('${j.id}')">View</button>
+              <button class="btn" onclick="editJob('${j.id}')">Edit</button>
+              <button class="btn btn-danger" onclick="deleteJob('${
+                j.id
+              }')">Delete</button>
+            </td>
+          </tr>
+        `
+            )
+            .join("");
+        } catch (e) {
+          showToast(e.message);
+        }
+      }
+
+      async function fetchWorkers() {
+        try {
+          const data = await fetchJSON("/workers");
+          $("workers").innerHTML =
+            Array.isArray(data) && data.length
+              ? data
+                  .map(
+                    (w) =>
+                      `<span class="badge">${w.id} · runs=${w.totalRun}</span>`
+                  )
+                  .join(" ")
+              : '<span class="muted">No workers</span>';
+        } catch (e) {
+          showToast(e.message);
+        }
+      }
+
+      function parseJSONSafe(txt) {
+        if (!txt || !txt.trim()) return undefined;
+        try {
+          return JSON.parse(txt);
+        } catch {
+          throw new Error("Payload must be valid JSON");
+        }
+      }
+
+      async function createJob() {
+        try {
+          const body = {
+            name: $("name").value.trim(),
+            schedule: $("schedule").value.trim(),
+            command: $("command").value,
+            payload: parseJSONSafe($("payload").value),
+            priority: $("priority").value,
+            retry: {
+              max: Number($("retryMax").value || 0),
+              delayMs: Number($("retryDelay").value || 0),
+            },
+            dependencies: ($("deps").value || "")
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean),
+          };
+          const res = await fetchJSON("/jobs", {
+            method: "POST",
+            body: JSON.stringify(body),
+          });
+          showToast("Job created");
+          await fetchJobs();
+        } catch (e) {
+          showToast(e.message);
+        }
+      }
+
+      async function runJob(id) {
+        try {
+          const res = await fetchJSON(`/jobs/${id}/run`, { method: "POST" });
+          showToast(`Run: ${res.status}`);
+          await fetchJobs();
+          await viewJob(id);
+        } catch (e) {
+          showToast(e.message);
+        }
+      }
+
+      async function deleteJob(id) {
+        if (!confirm("Delete this job?")) return;
+        try {
+          await fetchJSON(`/jobs/${id}`, { method: "DELETE" });
+          showToast("Deleted");
+          clearDetails();
+          await fetchJobs();
+        } catch (e) {
+          showToast(e.message);
+        }
+      }
+
+      async function viewJob(id) {
+        try {
+          const j = await fetchJSON(`/jobs/${id}`);
+          $("details").innerHTML = `
+          <div class="grid">
+            <div><div class="muted small">ID</div><div class="mono">${
+              j.id
+            }</div></div>
+            <div><div class="muted small">Name</div><div>${j.name}</div></div>
+            <div><div class="muted small">Status</div><div>${statusBadge(
+              j.status
+            )}</div></div>
+            <div><div class="muted small">Priority</div><div>${
+              j.priority
+            }</div></div>
+            <div><div class="muted small">Schedule</div><div class="mono">${
+              j.schedule
+            }</div></div>
+            <div><div class="muted small">Attempts</div><div>${
+              j.attempts || 0
+            }</div></div>
+            <div><div class="muted small">Last Result</div><div class="mono">${
+              j.lastResult ? String(j.lastResult) : "-"
+            }</div></div>
+            <div><div class="muted small">Last Error</div><div class="mono">${
+              j.lastError || "-"
+            }</div></div>
+            <div><div class="muted small">Deps</div><div class="mono">${
+              (j.dependencies || []).join(", ") || "-"
+            }</div></div>
+          </div>`;
+          $("logs").textContent = (j.logs || []).join("\n") || "No logs yet";
+        } catch (e) {
+          showToast(e.message);
+        }
+      }
+
+      async function editJob(id) {
+        try {
+          const current = await fetchJSON(`/jobs/${id}`);
+          const schedule =
+            prompt(
+              "New cron schedule (leave blank to keep same):",
+              current.schedule
+            ) || current.schedule;
+          const priority =
+            prompt("Priority High/Medium/Low:", current.priority) ||
+            current.priority;
+          const body = { schedule, priority };
+          await fetchJSON(`/jobs/${id}`, {
+            method: "PUT",
+            body: JSON.stringify(body),
+          });
+          showToast("Updated");
+          await fetchJobs();
+          await viewJob(id);
+        } catch (e) {
+          showToast(e.message);
+        }
+      }
+
+      function clearDetails() {
+        $("details").innerHTML = "No job selected.";
+        $("logs").textContent = "…";
+      }
+
+      async function refreshAll() {
+        await Promise.all([fetchJobs(), fetchWorkers()]);
+      }
+
+      // Auto-initialize
+      refreshAll();
+    </script>
+  </body>
+</html>
